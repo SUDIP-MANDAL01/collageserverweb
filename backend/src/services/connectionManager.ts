@@ -72,6 +72,7 @@ interface ActiveTerminalBridge {
   rows: number;
   browserSockets: Set<WebSocket>;
   scrollback: BoundedScrollbackBuffer;
+  pendingInputs: { seq: number; data: string; encoding: 'base64' | 'utf8' }[];
   graceTimer: NodeJS.Timeout | null;
   idleTimer: NodeJS.Timeout | null;
   lastOutputSeq: number;
@@ -457,6 +458,7 @@ export class ConnectionManager {
       rows: params.rows,
       browserSockets: new Set([params.ws]),
       scrollback: new BoundedScrollbackBuffer(this.config.terminalMaxScrollbackBytes),
+      pendingInputs: [],
       graceTimer: null,
       idleTimer: null,
       lastOutputSeq: 0,
@@ -503,6 +505,24 @@ export class ConnectionManager {
     bridge.status = bridge.browserSockets.size > 0 ? 'active' : 'detached';
     await this.terminalSessions.updateStatus(sessionId, bridge.status);
     this.broadcastStatusToBrowsers(bridge);
+
+    if (bridge.pendingInputs.length > 0) {
+      const agent = this.agents.get(bridge.deviceId);
+      if (agent && agent.socket.readyState === WebSocket.OPEN) {
+        for (const item of bridge.pendingInputs) {
+          this.sendToAgent(agent, {
+            v: PROTOCOL_VERSION,
+            type: 'terminal:input',
+            id: crypto.randomUUID(),
+            sessionId,
+            seq: item.seq,
+            data: item.data,
+            encoding: item.encoding,
+          });
+        }
+      }
+      bridge.pendingInputs.length = 0;
+    }
   }
 
   handleTerminalOutputFromAgent(
@@ -596,6 +616,13 @@ export class ConnectionManager {
     if (seq <= bridge.lastInputSeq) return;
     bridge.lastInputSeq = seq;
     this.resetIdleTimer(bridge);
+
+    if (bridge.status === 'opening') {
+      if (bridge.pendingInputs.length < 32) {
+        bridge.pendingInputs.push({ seq, data, encoding });
+      }
+      return;
+    }
 
     const agent = this.agents.get(bridge.deviceId);
     if (!agent || agent.socket.readyState !== WebSocket.OPEN) return;

@@ -60,15 +60,16 @@ export class DeviceRepository {
     deviceName: string;
     tokenHash: string;
     expiresAt: Date;
+    deviceId?: string | null;
   }): Promise<{ id: string; deviceName: string; expiresAt: string }> {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     const expiresAt = input.expiresAt.toISOString();
 
     await this.db.execute(
-      `INSERT INTO enrollment_tokens (id, user_id, device_name, token_hash, expires_at, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [id, input.userId, input.deviceName.trim(), input.tokenHash, expiresAt, now],
+      `INSERT INTO enrollment_tokens (id, user_id, device_id, device_name, token_hash, expires_at, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, input.userId, input.deviceId ?? null, input.deviceName.trim(), input.tokenHash, expiresAt, now],
     );
 
     return { id, deviceName: input.deviceName.trim(), expiresAt };
@@ -93,11 +94,12 @@ export class DeviceRepository {
       const tokenRow = await tx.queryOne<{
         id: string;
         user_id: string;
+        device_id: string | null;
         device_name: string;
         expires_at: unknown;
         used_at: unknown;
       }>(
-        `SELECT id, user_id, device_name, expires_at, used_at
+        `SELECT id, user_id, device_id, device_name, expires_at, used_at
          FROM enrollment_tokens
          WHERE token_hash = $1`,
         [input.tokenHash],
@@ -112,21 +114,21 @@ export class DeviceRepository {
         return null;
       }
 
-      // Check if an active device with the same name already exists for this user
-      const existingByName = await tx.queryOne<RawDeviceRow>(
-        `SELECT id, user_id, name, hostname, platform, arch, agent_version, status, last_seen_at, revoked_at, created_at, updated_at
-         FROM devices
-         WHERE user_id = $1 AND name = $2 AND revoked_at IS NULL`,
-        [tokenRow.user_id, tokenRow.device_name],
-      );
-
       let deviceId: string;
       let createdAt = now;
 
-      if (existingByName && (!input.reEnrollDeviceId || existingByName.id === input.reEnrollDeviceId)) {
-        // Re-enrollment of existing active device with matching name: rotate credentials cleanly
-        deviceId = existingByName.id;
-        createdAt = toIsoString(existingByName.created_at) ?? now;
+      if (tokenRow.device_id) {
+        const targetDevice = await tx.queryOne<RawDeviceRow>(
+          `SELECT id, user_id, name, hostname, platform, arch, agent_version, status, last_seen_at, revoked_at, created_at, updated_at
+           FROM devices
+           WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [tokenRow.device_id, tokenRow.user_id],
+        );
+        if (!targetDevice) {
+          return null;
+        }
+        deviceId = targetDevice.id;
+        createdAt = toIsoString(targetDevice.created_at) ?? now;
 
         await tx.execute(
           `UPDATE devices
@@ -154,6 +156,13 @@ export class DeviceRepository {
           [crypto.randomUUID(), deviceId, input.secretHash, nextVersion, true, now],
         );
       } else {
+        const duplicateName = await tx.queryOne<{ id: string }>(
+          `SELECT id FROM devices WHERE user_id = $1 AND name = $2 AND revoked_at IS NULL`,
+          [tokenRow.user_id, tokenRow.device_name],
+        );
+        if (duplicateName) {
+          return null;
+        }
         deviceId = crypto.randomUUID();
         await tx.execute(
           `INSERT INTO devices (id, user_id, name, hostname, platform, arch, agent_version, status, last_seen_at, created_at, updated_at)

@@ -96,6 +96,19 @@ export function createDeviceRouter(deps: {
         return;
       }
 
+      const existingDevices = await deps.devices.listForUser(req.auth!.user.id);
+      if (
+        existingDevices.some(
+          (d) => d.name === parsed.data.deviceName && d.status !== 'revoked',
+        )
+      ) {
+        res.status(409).json({
+          error: 'An active machine with this label already exists. Choose a unique name or rotate its key.',
+          code: 'DEVICE_NAME_EXISTS',
+        });
+        return;
+      }
+
       const rawToken = `rse_${generateRandomToken(24)}`;
       const expiresAt = new Date(Date.now() + deps.config.enrollmentTokenTtlMs);
       const record = await deps.devices.createEnrollmentToken({
@@ -122,7 +135,7 @@ export function createDeviceRouter(deps: {
         deviceName: record.deviceName,
         expiresAt: record.expiresAt,
         backendWsUrl,
-        installCommand: `REMOTESHELL_BACKEND_URL="${backendUrl}" REMOTESHELL_ENROLL_TOKEN="${rawToken}" node "$HOME/.remoteshell/agent/dist/cli.js" enroll`,
+        installCommand: `REMOTESHELL_BACKEND_URL="${backendUrl}" REMOTESHELL_ENROLL_TOKEN="${rawToken}" node "$HOME/.remoteshell/app/agent/dist/cli.js" enroll`,
       });
     } catch (err) {
       next(err);
@@ -184,6 +197,7 @@ export function createDeviceRouter(deps: {
         deviceName: device.name,
         tokenHash: sha256Hex(rawToken),
         expiresAt,
+        deviceId: device.id,
       });
 
       await deps.audit.record({
@@ -201,7 +215,7 @@ export function createDeviceRouter(deps: {
         deviceName: device.name,
         expiresAt: record.expiresAt,
         backendWsUrl: toWsUrl(backendUrl),
-        installCommand: `REMOTESHELL_BACKEND_URL="${backendUrl}" REMOTESHELL_ENROLL_TOKEN="${rawToken}" node "$HOME/.remoteshell/agent/dist/cli.js" enroll`,
+        installCommand: `REMOTESHELL_BACKEND_URL="${backendUrl}" REMOTESHELL_ENROLL_TOKEN="${rawToken}" node "$HOME/.remoteshell/app/agent/dist/cli.js" enroll`,
       });
     } catch (err) {
       next(err);

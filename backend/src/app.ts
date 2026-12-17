@@ -205,6 +205,7 @@ export async function createRemoteShellServer(options: {
     async close(): Promise<void> {
       connections.stop();
       await wsGateway.close();
+      httpServer.closeAllConnections?.();
       await new Promise<void>((resolve, reject) => {
         httpServer.close((err) => (err ? reject(err) : resolve()));
       });

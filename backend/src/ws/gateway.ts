@@ -370,6 +370,12 @@ export function attachWebSocketGateway(deps: {
 
   return {
     async close(): Promise<void> {
+      for (const client of agentWss.clients) {
+        client.terminate();
+      }
+      for (const client of clientWss.clients) {
+        client.terminate();
+      }
       await Promise.all([
         new Promise<void>((resolve) => agentWss.close(() => resolve())),
         new Promise<void>((resolve) => clientWss.close(() => resolve())),

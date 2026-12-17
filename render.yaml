@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: remoteshell-web
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --include=dev && npm run build:server
+    startCommand: npm run migrate && npm run start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_DRIVER
+        value: postgres
+      - key: DATABASE_URL
+        fromDatabase:
+          name: remoteshell-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TICKET_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: LOG_LEVEL
+        value: info
+
+databases:
+  - name: remoteshell-db
+    plan: free
+    region: oregon
+    databaseName: remoteshell
+    user: remoteshell

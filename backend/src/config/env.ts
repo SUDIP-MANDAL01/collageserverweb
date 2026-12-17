@@ -10,10 +10,10 @@ dotenv.config();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  PORT: z.coerce.number().int().min(0).max(65535).default(3001),
   HOST: z.string().min(1).default('0.0.0.0'),
-  PUBLIC_URL: z.string().url().default('http://localhost:3001'),
-  ALLOWED_ORIGINS: z.string().default('http://localhost:3001,http://localhost:5173'),
+  PUBLIC_URL: z.string().url().optional(),
+  ALLOWED_ORIGINS: z.string().optional(),
   DB_DRIVER: z.enum(['postgres', 'sqlite']).optional(),
   DATABASE_URL: z.string().optional(),
   SQLITE_PATH: z.string().default('./data/remoteshell.sqlite'),
@@ -66,7 +66,14 @@ export interface AppConfig {
 }
 
 export function loadConfig(overrides: Partial<Record<string, string>> = {}): AppConfig {
-  const parsed = envSchema.parse({ ...process.env, ...overrides });
+  const mergedEnv = { ...process.env, ...overrides };
+  const parsed = envSchema.parse(mergedEnv);
+
+  const publicUrl =
+    parsed.PUBLIC_URL ??
+    (mergedEnv.RENDER_EXTERNAL_URL && mergedEnv.RENDER_EXTERNAL_URL.length > 0
+      ? mergedEnv.RENDER_EXTERNAL_URL
+      : 'http://localhost:3001');
 
   if (parsed.NODE_ENV === 'production') {
     if (
@@ -90,23 +97,28 @@ export function loadConfig(overrides: Partial<Record<string, string>> = {}): App
     throw new Error('DATABASE_URL is required when DB_DRIVER=postgres');
   }
 
-  const allowedOrigins = parsed.ALLOWED_ORIGINS.split(',')
+  const defaultOrigins =
+    parsed.NODE_ENV === 'production'
+      ? publicUrl
+      : 'http://localhost:3001,http://localhost:5173';
+  const allowedOrigins = (parsed.ALLOWED_ORIGINS ?? defaultOrigins)
+    .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const publicOrigin = new URL(parsed.PUBLIC_URL).origin;
+  const publicOrigin = new URL(publicUrl).origin;
   if (!allowedOrigins.includes(publicOrigin)) {
     allowedOrigins.push(publicOrigin);
   }
 
   const cookieSecure =
-    parsed.COOKIE_SECURE ?? (parsed.NODE_ENV === 'production' || parsed.PUBLIC_URL.startsWith('https://'));
+    parsed.COOKIE_SECURE ?? (parsed.NODE_ENV === 'production' || publicUrl.startsWith('https://'));
 
   return {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
     host: parsed.HOST,
-    publicUrl: parsed.PUBLIC_URL,
+    publicUrl,
     allowedOrigins,
     dbDriver,
     databaseUrl: parsed.DATABASE_URL,

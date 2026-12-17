@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "@xterm/xterm/css/xterm.css";
+
+:root {
+  color-scheme: dark;
+  --rs-bg: #0c0e12;
+  --rs-surface: #13161c;
+  --rs-surface-elevated: #191d25;
+  --rs-border: #262b36;
+  --rs-text: #e6e9ef;
+  --rs-text-muted: #8b94a5;
+  --rs-accent: #38bdf8;
+  --rs-success: #22c55e;
+  --rs-warn: #f59e0b;
+  --rs-danger: #ef4444;
+  scrollbar-color: #363d4d #13161c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--rs-bg);
+  color: var(--rs-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
+}
+
+/* Native modal dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--rs-border);
+  background: var(--rs-surface);
+  color: var(--rs-text);
+  border-radius: 10px;
+  padding: 0;
+  max-width: min(560px, calc(100vw - 2rem));
+  width: 100%;
+}
+
+dialog::backdrop {
+  background: rgb(5 7 10 / 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive accessible data tables */
+.rs-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.rs-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.rs-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--rs-surface-elevated);
+}
+
+.rs-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--rs-text-muted);
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--rs-border);
+  white-space: nowrap;
+}
+
+.rs-table td {
+  padding: 0.75rem 0.875rem;
+  border-bottom: 1px solid #1e232c;
+  vertical-align: middle;
+}
+
+@container (width < 600px) {
+  .rs-table-responsive thead {
+    display: none;
+  }
+
+  .rs-table-responsive,
+  .rs-table-responsive tbody,
+  .rs-table-responsive tr,
+  .rs-table-responsive th,
+  .rs-table-responsive td {
+    display: block;
+  }
+
+  .rs-table-responsive tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--rs-border);
+    border-radius: 8px;
+    background: var(--rs-surface-elevated);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .rs-table-responsive td {
+    border-bottom: none;
+    padding: 0.35rem 0;
+  }
+
+  .rs-table-responsive td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--rs-text-muted);
+    font-weight: 500;
+  }
+}
+
+/* Single-row terminal tab bar */
+.rs-tablist {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.rs-tab {
+  position: relative;
+  flex: none;
+}
+
+.rs-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--rs-accent);
+}
