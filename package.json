@@ -1,0 +1,44 @@
+{
+  "name": "remoteshell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RemoteShell - Secure, self-hosted, browser-based remote Ubuntu terminal platform",
+  "workspaces": [
+    "shared",
+    "backend",
+    "agent",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "build": "npm run build --workspace=shared && npm run build --workspace=backend && npm run build --workspace=agent && npm run build --workspace=frontend",
+    "build:server": "npm run build --workspace=shared && npm run build --workspace=backend && npm run build --workspace=frontend",
+    "build:agent": "npm run build --workspace=shared && npm run build --workspace=agent",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:agent": "npm run dev --workspace=agent",
+    "start": "npm run start --workspace=backend",
+    "migrate": "npm run migrate --workspace=backend",
+    "lint": "eslint shared/src backend/src agent/src frontend/src tests",
+    "format": "prettier --check \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
+    "format:write": "prettier --write \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
+    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=backend && npm run typecheck --workspace=agent && npm run typecheck --workspace=frontend",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:security": "vitest run tests/security",
+    "test:e2e": "vitest run tests/e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.10",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.9"
+  }
+}

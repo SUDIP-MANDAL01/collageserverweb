@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.db
+*.sqlite
+*.sqlite3
+
+# Local agent credentials & runtime
+.remoteshell/
+agent.pid
+agent.log
+credentials.enc
+credentials.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Coverage & test artifacts
+coverage/
+.vitest/
+tmp/
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
